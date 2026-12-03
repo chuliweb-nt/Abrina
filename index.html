@@ -1537,6 +1537,17 @@ dialog{background:#fff;border:0;border-radius:24px;box-shadow:0 30px 80px rgba(3
  .dock{width:520px}
  .hero{padding:56px 30px 46px}
 }
+
+/* ===== eat / drink separation ===== */
+.meal-options{grid-template-columns:1fr}
+.grp{display:grid;grid-template-columns:1fr 1fr}
+td .grp{display:block}
+.group-label{grid-column:1/-1;padding:5px 9px 2px;font-size:.62rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#7a6cb0}
+.grp + .grp{border-top:1px dashed var(--edge)}
+.grp:has(.group-label:first-child){}
+.lib-title{margin:20px 0 4px;font-size:1.25rem;letter-spacing:-.01em}
+.lib-sec h3,.sub{margin:12px 0 4px!important;font-size:.95rem}
+.qa .group-label{padding:6px 2px 0}
 </style>
 </head>
 
@@ -2413,7 +2424,7 @@ function makeNoteButton(day) {
   return button;
 }
 
-function EMO(n){n=String(n).toLowerCase();const m=[[/coffee|buna|macchiato|cappuccino/,"☕"],[/tea|shai|tena/,"🍵"],[/juice|spris|birz|soft|drink|milk|water/,"🥤"],[/tej|tella/,"🍯"],[/doro/,"🍗"],[/tibs|kitfo|siga|gored|dulet|kikil|kebeb|kurt|bozena|kwanta|shawarma/,"🥩"],[/asa|fish/,"🐟"],[/pizza/,"🍕"],[/burger/,"🍔"],[/pasta|spaghetti|macaroni|lasagna/,"🍝"],[/rice/,"🍚"],[/soup/,"🍲"],[/sambusa|samosa/,"🥟"],[/egg|omelette|enkulal|chechebsa|fatira/,"🍳"],[/bread|dabo|himbasha|ambasha|kolo|bula|kategna|sandwich/,"🍞"],[/cake|donut|cookie|biscuit|chocolate|ice cream|halwa|baklava/,"🍰"],[/banana|mango|papaya|avocado|orange|fruit|sugarcane/,"🍌"],[/salad|timatim|gomen|atkilt|tikil|buticha/,"🥗"],[/ayib|cheese|yogurt|irgo/,"🧀"],[/shiro|misir|kik|beyaynet|wat|wot|alicha|fosolia|ful|firfir|injera|azifa|genfo|tihlo/,"🍛"]];for(const[r,e]of m)if(r.test(n))return e;return"🍽️";}
+function EMO(n){n=String(n).toLowerCase();const m=[[/spris/,"🥑"],[/coffee|buna|macchiato|cappuccino/,"☕"],[/tea|shai|tena/,"🍵"],[/juice|birz|soft|drink|milk|water/,"🥤"],[/tej|tella/,"🍯"],[/doro/,"🍗"],[/tibs|kitfo|siga|gored|dulet|kikil|kebeb|kurt|bozena|kwanta|shawarma/,"🥩"],[/asa|fish/,"🐟"],[/pizza/,"🍕"],[/burger/,"🍔"],[/pasta|spaghetti|macaroni|lasagna/,"🍝"],[/rice/,"🍚"],[/soup/,"🍲"],[/sambusa|samosa/,"🥟"],[/egg|omelette|enkulal|chechebsa|fatira/,"🍳"],[/bread|dabo|himbasha|ambasha|kolo|bula|kategna|sandwich/,"🍞"],[/cake|donut|cookie|biscuit|chocolate|ice cream|halwa|baklava/,"🍰"],[/banana|mango|papaya|avocado|orange|fruit|sugarcane/,"🍌"],[/salad|timatim|gomen|atkilt|tikil|buticha/,"🥗"],[/ayib|cheese|yogurt|irgo/,"🧀"],[/shiro|misir|kik|beyaynet|wat|wot|alicha|fosolia|ful|firfir|injera|azifa|genfo|tihlo/,"🍛"]];for(const[r,e]of m)if(r.test(n))return e;return"🍽️";}
 
 function makeOption(day, meal, food, ticks) {
   const key = meal + food;
@@ -2474,6 +2485,23 @@ function makeOption(day, meal, food, ticks) {
   return option;
 }
 
+const DRINK_RE = /coffee|buna|macchiato|cappuccino|tea\b|shai|juice|birz|milk|water|drink|^tej$|^tella$/i;
+function isDrink(id) {
+  const t = Store.data.dishes && Store.data.dishes.types;
+  if (t && t[id]) return t[id] === "d";
+  return DRINK_RE.test(LABEL[id] || "");
+}
+function addGroups(box, day, meal, ticks) {
+  [["f", "🍽️ Eat"], ["d", "🥤 Drink"]].forEach(([k, title]) => {
+    const ids = FOODS.filter(f => isDrink(f) === (k === "d"));
+    if (!ids.length) return;
+    const wrap = el("div", "grp");
+    wrap.append(el("div", "group-label", title));
+    ids.forEach(f => wrap.append(makeOption(day, meal, f, ticks)));
+    box.append(wrap);
+  });
+}
+
 function createDesktopTable(record) {
   const head = el("thead");
   const headRow = el("tr");
@@ -2503,7 +2531,7 @@ function createDesktopTable(record) {
 
     MEALS.forEach(meal => {
       const cell = el("td", MEAL_CLASS[meal]);
-      FOODS.forEach(food => cell.append(makeOption(day, meal, food, ticks)));
+      addGroups(cell, day, meal, ticks);
       row.append(cell);
     });
 
@@ -2542,7 +2570,7 @@ function createMobileDays(record) {
       const mealRow = el("div", `day-meal ${MEAL_CLASS[meal]}`);
       const mealName = el("div", "meal-name", ({ b: "🌅 ", l: "☀️ ", d: "🌙 " })[meal] + LABEL[meal]);
       const options = el("div", "meal-options");
-      FOODS.forEach(food => options.append(makeOption(day, meal, food, ticks)));
+      addGroups(options, day, meal, ticks);
       mealRow.append(mealName, options);
       card.append(mealRow);
     });
@@ -3933,14 +3961,18 @@ const CAT = {
   "Meat & Tibs": "Kitfo,Kitfo Leb Leb,Gored Gored,Tere Siga,Tibs,Siga Tibs,Derek Tibs,Zilzil Tibs,Awaze Tibs,Lega Tibs,Doro Tibs,Yebeg Tibs,Shekla Tibs,Dulet,Kikil,Kurt,Bozena,Asa Tibs,Asa Goulash,Asa Dulet,Kwanta,Quanta Firfir,Special Tibs,Gomen Besiga",
   "Breakfast": "Firfir,Injera Firfir,Enkulal Firfir,Enkulal Scramble,Chechebsa,Genfo,Ful,Ful Special,Fatira,Kinche,Atmit,Dabo,Dabo Kolo,Kolo,Himbasha,Ambasha,Bula,Nifro,Kocho,Muk Mukat,Handrajo,Tihlo,Telba",
   "Fasting (Tsom)": "Beyaynet,Yetsom Beyaynet,Shiro,Misir,Gomen Wat,Tikil Gomen Wat,Fosolia Wat,Kik,Dinich,Atkilt,Buticha,Timatim,Timatim Fitfit,Azifa Salad,Yetsom Firfir,Suf Fitfit,Bula Firfir",
-  "Snacks & Street food": "Sambusa,Kolo Mix,Dabo Kolo Snack,Kategna,Ambasha Bread,Popcorn,Chips,Egg Sandwich,Shawarma,Burger,Pizza,Fries,Sandwich,Kitfo Burger,Samosa,Bombolino,Bread,Injera Chips,Roasted Corn,Roasted Chickpeas",
+  "Snacks & Street food": "Spris,Sambusa,Kolo Mix,Dabo Kolo Snack,Kategna,Ambasha Bread,Popcorn,Chips,Egg Sandwich,Shawarma,Burger,Pizza,Fries,Sandwich,Kitfo Burger,Samosa,Bombolino,Bread,Injera Chips,Roasted Corn,Roasted Chickpeas",
   "Rice, Pasta & Western": "Pasta,Macaroni,Spaghetti,Pasta Bolognese,Rice,Rice with Tibs,Rice with Wat,Fried Rice,Lasagna,Pizza Margherita,Chicken Burger,Grilled Chicken,Fish & Chips,Soup,Lentil Soup,Vegetable Soup,Salad,Omelette,Scrambled Eggs",
-  "Cheese, Fish & Dairy": "Ayib,Gomen Kitfo,Ayib be Gomen Kitfo,Asa,Fried Fish,Asa Lebleb,Kebeb,Yogurt,Irgo,Tej Cheese Plate,Cottage Cheese",
-  "Drinks": "Buna (Coffee),Macchiato,Shai (Tea),Shai Kitel,Spris,Avocado Juice,Mango Juice,Papaya Juice,Orange Juice,Chocolate Juice,Tej,Tella,Atmit Drink,Bunna Qela,Milk,Soft Drink,Water,Sugarcane Juice,Birz,Korerima Tea,Tena Adam Tea,Ginger Tea,Cappuccino,Mixed Fruit Juice",
+  "Cheese, Fish & Dairy": "Ayib,Gomen Kitfo,Ayib be Gomen Kitfo,Asa,Fried Fish,Asa Lebleb,Kebeb,Yogurt,Irgo,Cottage Cheese",
+  "☕ Hot drinks": "Buna (Coffee),Macchiato,Cappuccino,Shai (Tea),Shai Kitel,Korerima Tea,Tena Adam Tea,Ginger Tea,Milk",
+  "🥤 Juices": "Avocado Juice,Mango Juice,Papaya Juice,Orange Juice,Chocolate Juice,Mixed Fruit Juice,Sugarcane Juice",
+  "🍯 Traditional & cold": "Tej,Tella,Birz,Bunna Qela,Atmit Drink,Soft Drink,Water",
   "Sweets & Fruit": "Cake,Biscuit,Halwa,Baklava,Ice Cream,Banana,Papaya,Mango,Avocado,Orange,Sugarcane,Fruit Salad,Dabo Cake,Donut,Chocolate,Cookies"
 };
+const DRINK_CATS = ["☕ Hot drinks", "🥤 Juices", "🍯 Traditional & cold"];
 const TOTAL = Object.values(CAT).reduce((n, s) => n + s.split(",").length, 0);
-const slug = n => "x" + n.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 22);
+const ALIAS = { "Spris": "p", "Beyaynet": "xbeyaynetu", "Yetsom Beyaynet": "xyetsombeyaynetu" };
+const slug = n => ALIAS[n] || "x" + n.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 22);
 
 function D() {
   const d = Store.data;
@@ -3951,6 +3983,10 @@ function D() {
 }
 function sync() {
   const d = D();
+  d.types ??= {};
+  d.types.p = "f";
+  if (d.names.xspris) d.types.xspris = "f";
+  for (const k of Object.keys(d.names)) d.names[k] = d.names[k].replace(/Beyaynetu/g, "Beyaynet");
   FOODS.length = 0;
   FOODS.push(...d.menu.filter(id => d.names[id]));
   Object.assign(LABEL, d.names);
@@ -3962,7 +3998,7 @@ dayItems = function (day) {
   return Object.entries(t).reduce((s, [k, v]) => s + (MEALS.includes(k[0]) && k.length > 1 ? normalizeQuantity(v) : 0), 0);
 };
 emptyStats = function () {
-  return { shiro: 0, spris: 0, other: 0, b: 0, l: 0, d: 0, items: 0, birr: 0 };
+  return { shiro: 0, spris: 0, other: 0, food: 0, drink: 0, b: 0, l: 0, d: 0, items: 0, birr: 0 };
 };
 monthStats = function (record, price) {
   const st = emptyStats();
@@ -3974,6 +4010,7 @@ monthStats = function (record, price) {
       st.items += q;
       st[f === "s" ? "shiro" : f === "p" ? "spris" : "other"] += q;
       st[m] += q;
+      st[isDrink(f) ? "drink" : "food"] += q;
     }
   }
   st.birr = st.items * price;
@@ -3997,7 +4034,7 @@ const origStats = renderStats;
 renderStats = function () {
   origStats();
   const box = $("stats");
-  if (box) box.insertBefore(makeStatTile("Other dishes", Store.stats(state.year, currentMonth().n).other), box.children[2] || null);
+  if (box) { const s2 = Store.stats(state.year, currentMonth().n); box.insertBefore(makeStatTile("🥤 Drinks", s2.drink), box.children[2] || null); box.insertBefore(makeStatTile("🍽️ Food", s2.food), box.children[2] || null); }
 };
 
 /* Dishes page */
@@ -4015,7 +4052,21 @@ function dishesPage(sheet) {
   const inp = document.createElement("input"), btn = el("button", "tool-button", "Add dish");
   inp.type = "text"; inp.maxLength = 32; inp.placeholder = "Any dish or food";
   inp.setAttribute("aria-label", "New dish name"); btn.type = "button";
-  row.append(inp, btn);
+  let newType = "f";
+  const tsel = el("div", "tag-picker");
+  function drawT() {
+    tsel.textContent = "";
+    [["f", "🍽️ Food"], ["d", "🥤 Drink"]].forEach(([k, t]) => {
+      const c = el("button", "tag-chip", t);
+      c.type = "button";
+      c.style.setProperty("--tag", "#6d4dff");
+      c.setAttribute("aria-pressed", String(newType === k));
+      c.onclick = () => { newType = k; drawT(); };
+      tsel.append(c);
+    });
+  }
+  drawT();
+  row.append(tsel, inp, btn);
   add.append(el("h3", null, "Add your own"), el("p", "panel-text", "Add as many dishes as you want. There is no limit."), row);
 
   const lib = el("section", "panel"), q = document.createElement("input"), lb = el("div");
@@ -4023,17 +4074,18 @@ function dishesPage(sheet) {
   q.style.marginBottom = "8px";
   lib.append(el("h3", null, "Ethiopian dish library"), q, lb);
 
-  function chip(id, name, label) {
+  function chip(id, name, label, type) {
     const c = el("button", "tag-chip", EMO(name) + " " + (label || name));
     c.type = "button";
     c.style.setProperty("--tag", "#6550a3");
     c.setAttribute("aria-pressed", String(D().menu.includes(id)));
-    c.onclick = () => toggle(id, name);
+    c.onclick = () => toggle(id, name, type);
     return c;
   }
-  function toggle(id, name) {
+  function toggle(id, name, type) {
     const d = D();
     d.names[id] = name;
+    if (type) d.types[id] = type;
     const i = d.menu.indexOf(id);
     if (i < 0) d.menu.push(id); else d.menu.splice(i, 1);
     sync(); queueSave(); draw();
@@ -4041,24 +4093,38 @@ function dishesPage(sheet) {
   function draw() {
     const d = D();
     mb.textContent = "";
-    d.menu.forEach(id => mb.append(chip(id, d.names[id], d.names[id] + " ×")));
-    if (!d.menu.length) mb.append(el("p", "panel-text", "Your menu is empty. Pick dishes below."));
+    mb.style.display = "block";
+    [["f", "🍽️ Food"], ["d", "🥤 Drinks"]].forEach(([k, t]) => {
+      const ids = d.menu.filter(id => d.names[id] && isDrink(id) === (k === "d"));
+      const box = el("div", "tag-picker");
+      ids.forEach(id => box.append(chip(id, d.names[id], d.names[id] + " ×")));
+      if (!ids.length) box.append(el("p", "panel-text", "None yet."));
+      mb.append(el("h3", "sub", t + " (" + ids.length + ")"), box);
+    });
     lb.textContent = "";
     const term = q.value.trim().toLowerCase();
-    for (const [cat, str] of Object.entries(CAT)) {
-      const items = str.split(",").filter(n => n.toLowerCase().includes(term));
-      if (!items.length) continue;
-      const box = el("div", "tag-picker");
-      items.forEach(n => box.append(chip(slug(n), n)));
-      lb.append(el("h3", null, cat), box);
-    }
+    [["f", "🍽️ Food library"], ["d", "🥤 Drinks library"]].forEach(([k, title]) => {
+      const sec = el("div", "lib-sec");
+      sec.append(el("h2", "lib-title", title));
+      let any = false;
+      for (const [cat, str] of Object.entries(CAT)) {
+        if (DRINK_CATS.includes(cat) !== (k === "d")) continue;
+        const items = str.split(",").filter(n => n.toLowerCase().includes(term));
+        if (!items.length) continue;
+        any = true;
+        const box = el("div", "tag-picker");
+        items.forEach(n => box.append(chip(slug(n), n, null, k)));
+        sec.append(el("h3", null, cat), box);
+      }
+      if (any) lb.append(sec);
+    });
   }
   btn.onclick = () => {
     const n = inp.value.trim().slice(0, 32);
     if (!n) return;
     const d = D();
     let id = Object.keys(d.names).find(k => d.names[k].toLowerCase() === n.toLowerCase());
-    if (!id) id = "c" + Date.now().toString(36) + Math.floor(Math.random() * 99);
+    if (!id) { id = "c" + Date.now().toString(36) + Math.floor(Math.random() * 99); d.types[id] = newType; }
     d.names[id] = n;
     if (!d.menu.includes(id)) d.menu.push(id);
     inp.value = "";
@@ -4138,7 +4204,7 @@ function quickCard(){
   box.append(el("h3",null,"⚡ Quick add for today"));
   if(!inRange()){box.append(el("p","panel-text","Today is outside the nine tracked months."));return box;}
   const locked=Boolean(Store.peek(today.year,today.month)?.locked);
-  const meals=el("div","tag-picker"),dishes=el("div","tag-picker");
+  const meals=el("div","tag-picker"),dishes=el("div","tag-picker"),drinks=el("div","tag-picker");
   [["b","🌅 Breakfast"],["l","☀️ Lunch"],["d","🌙 Dinner"]].forEach(([k,t])=>meals.append(chipBtn(t,k===qaMeal,()=>{qaMeal=k;renderSheet();})));
   const tk0=Store.peek(today.year,today.month)?.days[today.day]?.ticks||{};
   FOODS.forEach(f=>{
@@ -4150,10 +4216,10 @@ function quickCard(){
       if(n)tk[qaMeal+f]=n;else delete tk[qaMeal+f];
       queueSave();renderSheet();
     },"#ff5c93");
-    c.disabled=locked;dishes.append(c);
+    c.disabled=locked;(isDrink(f)?drinks:dishes).append(c);
   });
   if(!FOODS.length)dishes.append(el("p","panel-text","Add dishes first on the Dishes page."));
-  box.append(meals,dishes,el("p","panel-text",locked?"This month is locked.":"Tap a dish to add a serving. Tap again for 2, once more to clear."));
+  box.append(meals,el("div","group-label","🍽️ Eat"),dishes,el("div","group-label","🥤 Drink"),drinks,el("p","panel-text",locked?"This month is locked.":"Tap a dish to add a serving. Tap again for 2, once more to clear."));
   return box;
 }
 
@@ -4174,7 +4240,7 @@ function wheelCard(){
 }
 
 function agg(){
-  const dish={},meal={b:0,l:0,d:0};let birr=0;const days=new Set();
+  const dish={},meal={b:0,l:0,d:0},kinds={f:0,d:0};let birr=0;const days=new Set();
   for(const [y,ms] of Object.entries(Store.data.years||{}))for(const [mn,rec] of Object.entries(ms||{})){
     const price=recordPrice(rec);
     for(const [d,dr] of Object.entries(rec.days||{})){
@@ -4182,12 +4248,12 @@ function agg(){
       for(const [k,v] of Object.entries(dr.ticks||{})){
         const q=normalizeQuantity(v);
         if(!q||!MEALS.includes(k[0])||k.length<2)continue;
-        dish[k.slice(1)]=(dish[k.slice(1)]||0)+q;meal[k[0]]+=q;c+=q;birr+=q*price;
+        dish[k.slice(1)]=(dish[k.slice(1)]||0)+q;meal[k[0]]+=q;kinds[isDrink(k.slice(1))?"d":"f"]+=q;c+=q;birr+=q*price;
       }
       if(c)days.add(y+"-"+mn+"-"+d);
     }
   }
-  return {dish,meal,birr,days};
+  return {dish,meal,birr,days,kinds};
 }
 
 function streak(){
@@ -4208,7 +4274,7 @@ function insightsPage(sheet){
   const a=agg(),total=a.meal.b+a.meal.l+a.meal.d;
   const tiles=el("div","stats");
   tiles.append(makeStatTile("Total spent",formatBirr(a.birr),true),makeStatTile("Servings",total),makeStatTile("Days logged",a.days.size),makeStatTile("🔥 Streak",streak()+" days"));
-  sheet.append(tiles);
+  sheet.append(tiles);const t2=el("div","stats two");t2.style.marginTop="8px";t2.append(makeStatTile("🍽️ Food servings",a.kinds.f),makeStatTile("🥤 Drink servings",a.kinds.d));sheet.append(t2);
 
   const dn=el("section","panel"),ring=el("div","donut"),lg=el("div","legend"),wrap=el("div","donut-wrap");
   const p1=total?a.meal.b/total*100:0,p2=p1+(total?a.meal.l/total*100:0);
